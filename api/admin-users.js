@@ -8,9 +8,27 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function init() {
   if (admin.apps.length) return
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT
+  let raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim()
   if (!raw) throw Object.assign(new Error('FIREBASE_SERVICE_ACCOUNT is not set on Vercel.'), { status: 500 })
-  admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) })
+
+  // Forgive common paste mistakes: wrapping quotes, or the whole JSON escaped once
+  if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) raw = raw.slice(1, -1)
+  let sa
+  try { sa = JSON.parse(raw) }
+  catch {
+    try { sa = JSON.parse(raw.replace(/\\"/g, '"')) }
+    catch { throw Object.assign(new Error('FIREBASE_SERVICE_ACCOUNT on Vercel is not complete JSON. Copy the ENTIRE key file again (from { to }) and redeploy.'), { status: 500 }) }
+  }
+  if (!sa.private_key || !sa.client_email || !sa.project_id) {
+    throw Object.assign(new Error('FIREBASE_SERVICE_ACCOUNT is missing private_key, client_email or project_id. Paste the whole key file.'), { status: 500 })
+  }
+  sa.private_key = sa.private_key.replace(/\\n/g, '\n')
+
+  const webProject = process.env.VITE_FIREBASE_PROJECT_ID
+  if (webProject && webProject !== sa.project_id) {
+    throw Object.assign(new Error(`The service-account key is for project "${sa.project_id}" but the website uses "${webProject}". Download the key from the same Firebase project.`), { status: 500 })
+  }
+  admin.initializeApp({ credential: admin.credential.cert(sa) })
 }
 
 const fail = (status, error, code) => Object.assign(new Error(error), { status, code })
@@ -125,6 +143,6 @@ export default async function handler(req, res) {
     throw fail(400, 'Unknown action.')
   } catch (e) {
     console.error(e)
-    return res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong on the server.', code: e.code })
+    return res.status(e.status || 500).json({ error: e.status ? e.message : 'Server error: ' + String(e.message || 'unknown').slice(0, 220), code: e.code })
   }
 }
