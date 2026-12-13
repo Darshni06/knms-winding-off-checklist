@@ -7,12 +7,12 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "setup:env": "node scripts/make-env.mjs",
-    "seed": "node scripts/seed.mjs"
+    "setup:env": "node scripts/make-env.mjs"
   },
   "dependencies": {
     "date-fns": "^3.6.0",
     "firebase": "^10.14.1",
+    "firebase-admin": "^12.7.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^2.12.7",
@@ -22,7 +22,6 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
-    "firebase-admin": "^12.7.0",
     "vite": "^5.2.0"
   }
 }

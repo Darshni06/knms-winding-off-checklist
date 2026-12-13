@@ -2,11 +2,7 @@ import {
   collection, doc, getDocs, getDoc, setDoc, updateDoc, deleteDoc,
   query, where, serverTimestamp,
 } from 'firebase/firestore'
-import {
-  getAuth, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
-} from 'firebase/auth'
-import { initializeApp, getApps, deleteApp } from 'firebase/app'
+import { signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'firebase/auth'
 import { db, auth } from './config'
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
@@ -21,26 +17,29 @@ export const loginUser = (email, password) => signInWithEmailAndPassword(auth, e
 export const logoutUser = () => signOut(auth)
 export const resetPassword = email => sendPasswordResetEmail(auth, email)
 
-// Admin creates a new staff login. A temporary second Firebase app is used,
-// so the admin stays signed in.
-export const createStaffUser = async (email, password, profileData) => {
-  const secondaryApp  = initializeApp(getApps()[0].options, 'secondary_' + Date.now())
-  const secondaryAuth = getAuth(secondaryApp)
+// ─── Account management (admin only) ──────────────────────────────────────────
+// Logins are created / changed / deleted by the server function in /api/admin-users.js,
+// which updates Firebase Authentication and the staff profile together.
+const adminCall = async (action, payload) => {
+  const token = await auth.currentUser.getIdToken()
+  let res
   try {
-    const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password)
-    await setDoc(doc(db, 'users', cred.user.uid), {
-      uid: cred.user.uid,
-      email,
-      active: true,
-      ...profileData,
-      createdAt: serverTimestamp(),
+    res = await fetch('/api/admin-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action, ...payload }),
     })
-    await signOut(secondaryAuth)
-    return cred.user
-  } finally {
-    await deleteApp(secondaryApp)
+  } catch {
+    throw new Error('Could not reach the server. Check your internet connection.')
   }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Request failed.')
+  return data
 }
+
+export const createTeacher = ({ name, email, password, classId }) => adminCall('create', { name, email, password, classId })
+export const updateAccount = (uid, patch)                         => adminCall('update', { uid, ...patch })
+export const deleteTeacher = uid                                   => adminCall('delete', { uid })
 
 // ─── Staff (users) ────────────────────────────────────────────────────────────
 
@@ -57,10 +56,6 @@ export const getStaff = async () => {
       if (a.role !== b.role) return a.role === 'admin' ? -1 : 1
       return String(a.classId || '').localeCompare(String(b.classId || ''), undefined, { numeric: true })
     })
-}
-
-export const updateStaff = async (uid, data) => {
-  await updateDoc(doc(db, 'users', uid), { ...data, updatedAt: serverTimestamp() })
 }
 
 // ─── Submissions (one per class per day) ──────────────────────────────────────

@@ -21,6 +21,7 @@ export default function LoginPage() {
       setLoginIntent(null)
       const bad = ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email']
       setError(bad.includes(err.code) ? 'Incorrect email or password.'
+        : err.code === 'auth/user-disabled' ? 'This account has been deactivated. Please contact the administrator.'
         : err.code === 'auth/too-many-requests' ? 'Too many attempts. Please wait a few minutes and try again.'
         : err.code === 'auth/network-request-failed' ? 'No internet connection. Please try again.'
         : 'Login failed. Please try again.')

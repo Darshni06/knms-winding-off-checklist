@@ -25,10 +25,11 @@ service cloud.firestore {
     }
 
     // Staff directory: every signed-in person can read it (needed for the
-    // Teacher / Checked by dropdowns). Only the admin can change it.
+    // Teacher / Checked by dropdowns). Nobody can change it from the browser:
+    // accounts are created, edited and deleted only by the server function (/api/admin-users).
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isTeacher());
-      allow create, update, delete: if isAdmin();
+      allow write: if false;
     }
 
     // One document per class per day: id = "<classId>_<yyyy-mm-dd>"
