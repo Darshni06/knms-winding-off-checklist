@@ -1,0 +1,18 @@
+{
+  "admin": {
+    "name": "Administrator",
+    "email": "admin@kamalaniketan.example"
+  },
+  "teachers": [
+    { "name": "Teacher PP1",  "email": "pp1.teacher@kamalaniketan.example",  "classId": "PP1"  },
+    { "name": "Teacher PP2",  "email": "pp2.teacher@kamalaniketan.example",  "classId": "PP2"  },
+    { "name": "Teacher PP3",  "email": "pp3.teacher@kamalaniketan.example",  "classId": "PP3"  },
+    { "name": "Teacher PP4",  "email": "pp4.teacher@kamalaniketan.example",  "classId": "PP4"  },
+    { "name": "Teacher PP5",  "email": "pp5.teacher@kamalaniketan.example",  "classId": "PP5"  },
+    { "name": "Teacher PP6",  "email": "pp6.teacher@kamalaniketan.example",  "classId": "PP6"  },
+    { "name": "Teacher PP7",  "email": "pp7.teacher@kamalaniketan.example",  "classId": "PP7"  },
+    { "name": "Teacher PP8",  "email": "pp8.teacher@kamalaniketan.example",  "classId": "PP8"  },
+    { "name": "Teacher PP9",  "email": "pp9.teacher@kamalaniketan.example",  "classId": "PP9"  },
+    { "name": "Teacher PP10", "email": "pp10.teacher@kamalaniketan.example", "classId": "PP10" }
+  ]
+}

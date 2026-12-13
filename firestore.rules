@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return hasProfile() && profile().role == 'admin' && profile().active == true;
+    }
+
+    function isTeacher() {
+      return hasProfile() && profile().role == 'teacher' && profile().active == true;
+    }
+
+    // Staff directory: every signed-in person can read it (needed for the
+    // Teacher / Checked by dropdowns). Only the admin can change it.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isTeacher());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // One document per class per day: id = "<classId>_<yyyy-mm-dd>"
+    match /submissions/{id} {
+      allow read: if isAdmin()
+        || (isTeacher() && (resource == null || resource.data.classId == profile().classId));
+
+      allow create: if isAdmin()
+        || (isTeacher()
+            && request.resource.data.classId == profile().classId
+            && id == request.resource.data.classId + '_' + request.resource.data.date
+            && request.resource.data.status in ['draft', 'submitted']);
+
+      // Teachers can edit their own class until it is submitted. After that only the admin can.
+      allow update: if isAdmin()
+        || (isTeacher()
+            && resource.data.classId == profile().classId
+            && request.resource.data.classId == profile().classId
+            && resource.data.status == 'draft'
+            && request.resource.data.status in ['draft', 'submitted']);
+
+      allow delete: if isAdmin();
+    }
+  }
+}
